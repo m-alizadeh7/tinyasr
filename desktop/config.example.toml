@@ -1,0 +1,39 @@
+# Copy to your config directory as config.toml:
+#   Linux:   ~/.config/tinyasr-dictate/config.toml
+#   Windows: %APPDATA%\tinyasr-dictate\config.toml
+# (`tinyasr-dictate --init-config` creates it with these defaults.)
+
+# "auto" (tinylid picks one of fa / ar / ru / en) or a fixed language: "fa", "ar", "ru", "en".
+language = "auto"
+
+# Global shortcut that starts recording and stops it (then transcribes and inserts the text).
+# Examples: "Ctrl+Alt+Space", "Ctrl+Shift+D", "F9".
+hotkey = "Ctrl+Alt+Space"
+
+# "paste": write the text to the clipboard and send Ctrl+V, then restore the old clipboard.
+#          Best for Persian/Arabic (RTL) and long sentences.
+# "type":  simulate Unicode key presses; no clipboard use, slower.
+output = "paste"
+
+# Directory containing fa.tzf.gz, ar.tzf.gz, en-ru-uk.tzf.gz, tinylid.bin.gz, silero_vad.onnx.gz,
+# tinypar.tpar.gz. Leave unset to search next to the executable, the current directory,
+# the repository's models/ folder, or use the TINYASR_MODELS_DIR environment variable.
+# models_dir = "/path/to/tinyasr/models"
+
+# Where the .gz models are unpacked (default: OS cache directory / tinyasr-dictate/models).
+# cache_dir = "/path/to/cache"
+
+# Load all three recognizers at startup so the first dictation has no loading delay (~100 MB RAM).
+preload = true
+
+# Recognition beam width (4 is tinyasr's default; higher = slightly better, slower).
+beam = 4
+
+# Worker threads used by tinyasr (0 = min(available cores, 4)).
+threads = 4
+
+# After pasting, put the previous clipboard text back (only if nothing else copied meanwhile).
+restore_clipboard = true
+
+# Optional hotword phrases to bias recognition towards (names, jargon, ...).
+hotwords = []

@@ -1,0 +1,70 @@
+name: Build desktop app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [slim]
+    paths:
+      - "desktop/**"
+      - "src/**"
+      - "Cargo.toml"
+      - ".github/workflows/desktop.yml"
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: ${{ matrix.artifact }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            artifact: tinyasr-dictate-linux-x64
+          - os: windows-latest
+            artifact: tinyasr-dictate-windows-x64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Linux audio headers
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libasound2-dev
+
+      - name: Build release
+        run: cargo build --release --manifest-path desktop/Cargo.toml
+
+      - name: Stage Linux bundle
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p dist/tinyasr-dictate
+          cp desktop/target/release/tinyasr-dictate dist/tinyasr-dictate/
+          cp -r models dist/tinyasr-dictate/models
+          cp desktop/README.md desktop/config.example.toml dist/tinyasr-dictate/
+          cp desktop/packaging/tinyasr-dictate.desktop dist/tinyasr-dictate/
+          tar -C dist -czf tinyasr-dictate-linux-x64.tar.gz tinyasr-dictate
+
+      - name: Stage Windows bundle
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/tinyasr-dictate | Out-Null
+          Copy-Item desktop/target/release/tinyasr-dictate.exe dist/tinyasr-dictate/
+          Copy-Item -Recurse models dist/tinyasr-dictate/models
+          Copy-Item desktop/README.md, desktop/config.example.toml dist/tinyasr-dictate/
+          Compress-Archive -Path dist/tinyasr-dictate -DestinationPath tinyasr-dictate-windows-x64.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            tinyasr-dictate-linux-x64.tar.gz
+            tinyasr-dictate-windows-x64.zip
+          if-no-files-found: ignore
