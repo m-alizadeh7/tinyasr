@@ -62,6 +62,13 @@ progress { width: 160px; height: 8px; vertical-align: middle; }
 <script id="threads-src" type="text/plain">
 // Each engine has its own memory and helpers: live recognition and language ID can run concurrently.
 let MEM, H = 0, ctl, runTask;
+// tinyasr C API version these page scripts expect (tinyasr_version()); an older cached wasm must not be used.
+const WASM_VERSION = 10;
+function checkVersion(ex) {
+  const v = ex.tinyasr_version ? ex.tinyasr_version() : 0;
+  if (v !== WASM_VERSION) throw new Error(`tinyasr wasm is version ${v}, this page needs ${WASM_VERSION}: reload with Ctrl+Shift+R (or clear site data) to drop the old cached wasm`);
+  return ex;
+}
 const mem = () => new Uint8Array(MEM.buffer);
 function str(p) { if (!p) return null; const m = mem(); let e = p; while (m[e]) e++; return new TextDecoder().decode(m.slice(p, e)); }
 const SPIN = 2000;  // checks before sleeping (the next step usually comes within microseconds)
@@ -81,7 +88,7 @@ async function instantiate(m, name) {
       MEM = new WebAssembly.Memory({ initial: 1024, maximum: 16384, shared: true });
       ctl = new Int32Array(new SharedArrayBuffer(64));  // step, n, next task, helpers done, task, ctx
       const mod = new WebAssembly.Module(m.mt);
-      const ex = new WebAssembly.Instance(mod, { env: { memory: MEM, now, parallel_for } }).exports;
+      const ex = checkVersion(new WebAssembly.Instance(mod, { env: { memory: MEM, now, parallel_for } }).exports);
       runTask = ex[name + "_web_task"];
       if (!runTask) throw new Error("not a threaded build");
       const STACK = 1 << 20, alloc = ex[name + "_alloc"];
@@ -109,7 +116,7 @@ async function instantiate(m, name) {
       if (src) URL.revokeObjectURL(src);
     }
   }
-  const ex = new WebAssembly.Instance(new WebAssembly.Module(m.wasm), { env: { now } }).exports;
+  const ex = checkVersion(new WebAssembly.Instance(new WebAssembly.Module(m.wasm), { env: { now } }).exports);
   MEM = ex.memory;
   return ex;
 }
@@ -284,6 +291,10 @@ const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", 
 // models next to the page (repository root: models/); downloaded on first use. They're stored gzip-compressed
 // (name.gz, unpacked here); a plain file of the name is used when there's no .gz. mb: the download (gzip) size
 const BASE = "../models/";
+// Cache-busting for the wasm (and models): bump this whenever a wasm or model file changes. Browsers (and the HTTP
+// cache behind the service worker) may keep an old wasm under the same file name; old wasm + new JS fails inside wasm
+// with "RuntimeError: function signature mismatch".
+const ASSET_V = "10-39021c5";
 // Slim fork: only Persian, Arabic, Russian and English are kept. en-ru-uk.tzf also carries Ukrainian weights inside the
 // model file (no separate model exists for en+ru); the page exposes only en and ru and tinylid folds uk into ru.
 // langs: what the page offers; English only in en-ru-uk (fa and ar still write English words said inside their speech)
@@ -296,9 +307,10 @@ const MODELS = [
 ];
 // fetches name.gz, or name itself when there's no .gz
 async function fetchModelFile(name) {
-  const r = await fetch(name + ".gz");
+  const v = "?v=" + ASSET_V;
+  const r = await fetch(name + ".gz" + v);
   if (r.ok) return r;
-  const plain = await fetch(name);
+  const plain = await fetch(name + v);
   if (!plain.ok) throw new Error(`${name}: ${plain.status} ${plain.statusText}`);
   return plain;
 }
@@ -385,7 +397,7 @@ $("lang").addEventListener("change", () => {
 });
 
 const threads = self.crossOriginIsolated && typeof SharedArrayBuffer === "function" ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
-const get = f => fetch(f).then(r => { if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.arrayBuffer(); });
+const get = f => fetch(f + "?v=" + ASSET_V).then(r => { if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.arrayBuffer(); });
 function engineWorker(id) {
   const src = URL.createObjectURL(new Blob([$("threads-src").textContent, $(id).textContent], { type: "text/javascript" }));
   const w = new Worker(src);
