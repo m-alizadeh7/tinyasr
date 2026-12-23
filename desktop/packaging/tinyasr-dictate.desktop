@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=tinyasr Dictate
-Comment=Always-running dictation for Persian, Arabic, Russian and English
-Exec=sh -c 'cd "$HOME/.local/share/tinyasr-dictate" && exec ./tinyasr-dictate'
-Icon=audio-input-microphone
-Terminal=false
-Categories=Utility;Accessibility;
-X-GNOME-Autostart-enabled=true

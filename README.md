@@ -2,7 +2,9 @@
 
 **tinyasr** is a lightweight speech recognition library and collection of quantized INT4 models bringing competitive, multilingual ASR accuracy at a tiny download size (~30–38 MiB per model) for 75 languages to every device — mobile, desktop, and browser (WebAssembly).
 
-**Live Web Demo**: https://dkaraush.github.io/tinyasr/web/
+**Live Web Demo (Persian UI, on-device)**: https://m-alizadeh7.github.io/tinyasr/web/ — live microphone recording plus M4A / MP3 / WAV / MP4 / WebM audio and video transcription, right in the browser.
+
+**Desktop app (Windows + Linux)**: `tinyasr-dictate` in [`desktop/`](desktop/) — always-running dictation with a global hotkey (`Ctrl+Alt+Space`) that pastes recognized Persian, Arabic, Russian or English text into any focused app. Release bundles include double-click launchers for Windows (`.bat`) and Linux (`.sh`). See [`desktop/README.md`](desktop/README.md).
 
 **HuggingFace**: https://huggingface.co/TelegramMessenger/TinyASR
 

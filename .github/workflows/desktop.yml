@@ -48,7 +48,8 @@ jobs:
           cp desktop/target/release/tinyasr-dictate dist/tinyasr-dictate/
           cp -r models dist/tinyasr-dictate/models
           cp desktop/README.md desktop/config.example.toml dist/tinyasr-dictate/
-          cp desktop/packaging/tinyasr-dictate.desktop dist/tinyasr-dictate/
+          cp desktop/packaging/start-tinyasr-dictate.sh desktop/packaging/install-linux.sh dist/tinyasr-dictate/
+          chmod +x dist/tinyasr-dictate/tinyasr-dictate dist/tinyasr-dictate/start-tinyasr-dictate.sh dist/tinyasr-dictate/install-linux.sh
           tar -C dist -czf tinyasr-dictate-linux-x64.tar.gz tinyasr-dictate
 
       - name: Stage Windows bundle
@@ -59,6 +60,7 @@ jobs:
           Copy-Item desktop/target/release/tinyasr-dictate.exe dist/tinyasr-dictate/
           Copy-Item -Recurse models dist/tinyasr-dictate/models
           Copy-Item desktop/README.md, desktop/config.example.toml dist/tinyasr-dictate/
+          Copy-Item desktop/packaging/start-tinyasr-dictate.bat dist/tinyasr-dictate/
           Compress-Archive -Path dist/tinyasr-dictate -DestinationPath tinyasr-dictate-windows-x64.zip
 
       - uses: actions/upload-artifact@v4

@@ -50,15 +50,35 @@ The binary is `desktop/target/release/tinyasr-dictate` (`.exe` on Windows).
 A `Build desktop app` GitHub Actions workflow also produces ready-to-download zip/tar.gz bundles
 (executable + `models/` + docs) for both platforms from the `slim` branch.
 
-## Run
+## Run (double-click launchers)
+
+Release bundles include ready-made launchers so no command line is needed:
+
+**Linux (`tinyasr-dictate-linux-x64.tar.gz`):**
+
+1. Extract the bundle anywhere.
+2. Double-click `start-tinyasr-dictate.sh` (choose **Run** if the file manager asks) — the app starts
+   in the background and is ready for `Ctrl+Alt+Space`.
+   Or run `bash install-linux.sh` once: it copies the app to `~/.local/share/tinyasr-dictate`, adds a
+   menu entry, an autostart entry and a desktop shortcut, and starts the app now.
+
+**Windows (`tinyasr-dictate-windows-x64.zip`):**
+
+1. Extract the whole folder (keep `tinyasr-dictate.exe`, `models/` and the `.bat` together).
+2. Double-click `start-tinyasr-dictate.bat` — the app starts minimized and is ready for
+   `Ctrl+Alt+Space`. Run it again later to launch; if it is already running, it just says so.
+
+From a repository checkout:
 
 ```sh
-# from the repository checkout
-./desktop/target/release/tinyasr-dictate --models-dir models
+cargo build --release --manifest-path desktop/Cargo.toml
 
-# or copy the binary + models/ folder anywhere and run
-./tinyasr-dictate --check     # validates config, loads all models, tests hotkey + microphone
-./tinyasr-dictate             # run in the background
+# Linux launcher from the checkout (finds desktop/target/release + repo models/)
+bash desktop/packaging/start-tinyasr-dictate.sh
+
+# or directly
+./desktop/target/release/tinyasr-dictate --models-dir models
+./desktop/target/release/tinyasr-dictate --check     # validates config, models, hotkey + microphone
 ```
 
 On first run a default config is created at:
@@ -101,20 +121,14 @@ Command-line flags override the config file for one run: `--config`, `--models-d
 
 ## Start automatically at login
 
-**Linux (X11):** extract the release bundle to `~/.local/share/tinyasr-dictate` and copy the desktop
-entry:
+**Linux (X11):** run `bash install-linux.sh` from the extracted bundle. It installs the app to
+`~/.local/share/tinyasr-dictate`, adds the menu entry and `~/.config/autostart/tinyasr-dictate.desktop`
+(so it starts at login), optionally puts a shortcut on the Desktop, and starts it immediately.
 
-```sh
-mkdir -p ~/.local/share/tinyasr-dictate ~/.config/autostart
-tar -xzf tinyasr-dictate-linux-x64.tar.gz -C /tmp
-cp -r /tmp/tinyasr-dictate/* ~/.local/share/tinyasr-dictate/
-cp ~/.local/share/tinyasr-dictate/tinyasr-dictate.desktop ~/.config/autostart/
-```
-
-**Windows:** copy the extracted folder somewhere permanent (e.g. `%LOCALAPPDATA%\tinyasr-dictate`),
-create a shortcut to `tinyasr-dictate.exe` in `shell:startup` (Win+R → `shell:startup`), or add it to
-Task Scheduler "At log on". The release build is a normal console-subsystem executable so `--check`
-and logs work; start it minimized/hidden via the shortcut (Run: Minimized) or Task Scheduler.
+**Windows:** double-click `start-tinyasr-dictate.bat` to launch. For autostart, copy that `.bat` file
+(or a shortcut to it) into `shell:startup` (Win+R → `shell:startup`), or add it to Task Scheduler
+"At log on". The launcher starts `tinyasr-dictate.exe` minimized and passes the bundled `models/`
+folder automatically.
 
 ## Packaging notes
 
@@ -123,8 +137,8 @@ and logs work; start it minimized/hidden via the shortcut (Run: Minimized) or Ta
   Windows 10/11 already ships.
 - **Linux:** the release tarball is portable across distributions with glibc ≥ 2.35 (built on Ubuntu
   22.04) and needs only `libasound2` (ALSA) at runtime. It can be wrapped as a `.deb` (depends:
-  `libasound2`) or an AppImage; the `.desktop` file in the bundle can be installed to
-  `/usr/share/applications/`.
+  `libasound2`) or an AppImage; `install-linux.sh` installs the menu and autostart entries and can be
+  used from a `.deb` post-install script too.
 - **Wayland caveat:** global hotkeys and synthetic key presses use X11. On a Wayland session the
   hotkey may not register and Ctrl+V may not reach native Wayland windows (XWayland apps usually
   work). Log in with an X11 session for full functionality; clipboard access on Wayland also depends
